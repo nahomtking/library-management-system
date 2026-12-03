@@ -1,0 +1,68 @@
+import { useEffect, useReducer } from 'react';
+import { ReadingListContext } from './ReadingListContext.js';
+
+const STORAGE_KEY = 'readingList';
+
+function getInitialState() {
+  try {
+    const savedList = localStorage.getItem(STORAGE_KEY);
+    return savedList ? JSON.parse(savedList) : [];
+  } catch {
+    return [];
+  }
+}
+
+function readingListReducer(state, action) {
+  switch (action.type) {
+    case 'ADD_BOOK': {
+      const alreadyExists = state.some(
+        (book) => book.id === action.payload.id,
+      );
+
+      if (alreadyExists) return state;
+
+      return [...state, action.payload];
+    }
+
+    case 'REMOVE_BOOK':
+      return state.filter((book) => book.id !== action.payload);
+
+    case 'CLEAR_LIST':
+      return [];
+
+    default:
+      return state;
+  }
+}
+
+export function ReadingListProvider({ children }) {
+  const [readingList, dispatch] = useReducer(
+    readingListReducer,
+    undefined,
+    getInitialState,
+  );
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(readingList));
+  }, [readingList]);
+
+  const addBook = (book) => {
+    dispatch({ type: 'ADD_BOOK', payload: book });
+  };
+
+  const removeBook = (bookId) => {
+    dispatch({ type: 'REMOVE_BOOK', payload: bookId });
+  };
+
+  const clearList = () => {
+    dispatch({ type: 'CLEAR_LIST' });
+  };
+
+  return (
+    <ReadingListContext.Provider
+      value={{ readingList, addBook, removeBook, clearList }}
+    >
+      {children}
+    </ReadingListContext.Provider>
+  );
+}
